@@ -51,8 +51,10 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]
         local unlock_bit_start = 128
 
         local zd = nil
@@ -66,17 +68,20 @@ return T{
         if zone == 253 then zd = warpdata[ 'Abyssea - Uleguerand' ] end
         if zone == 254 then zd = warpdata[ 'Abyssea - Grauberg' ] end
         if zd == nil then
-            return nil, 'You cannot check missing destinations from here.'
+            return nil, "You cannot check " ..(mode).. " destinations from here."
         end
 
         for d, dd in pairs(zd) do
             if not dd.shortcut and dd.offset then
-                if not has_bit(p["Menu Parameters"], unlock_bit_start + dd.offset) then
+                local is_unlocked = has_bit(unlocked_bits, unlock_bit_start + dd.offset)
+                if is_unlocked then
+                    unlocked:append(z..'-'..d)
+                else
                     missing:append(z..'-'..d)
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Abyssea |\n Command options [ab, aa]\n- ab conflux number -- warp to a designated conflux in your current abyssea zone.\n- ab enter -- enter the abyssea zone corresponding to the entrance zone.\n- ab exit -- exit the abyssea zone.\n-----------------------------",
     sub_zone_targets =  S{'00', '0', '1', '2', '3', '4', '5', '6', '7', '8', 'Cavernous Maw'},

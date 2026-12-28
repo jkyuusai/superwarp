@@ -29,20 +29,24 @@ return T{ --  index: 1
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
-        local unlock_bits = p["Menu Parameters"]:unpack('I', 21)
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]:unpack('I', 21)
 
         for z, zd in pairs(warpdata) do
             if not zd.shortcut then
                 if zd.unlocked then
-                    if bit.band(unlock_bits, zd.unlocked) == 0 then
+                    local is_unlocked = bit.band(unlocked_bits, zd.unlocked) ~= 0
+                    if is_unlocked then
+                        unlocked:append(z)
+                    else
                         missing:append(z)
                     end
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Voidwatch |\n Command options [vw, vo]\n- vw zone name -- warp to a designated voidwatch zone.\n-----------------------------",
     sub_zone_targets = S{},

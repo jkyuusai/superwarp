@@ -26,9 +26,8 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
-        local missing = T{}
-        return missing
+    query = function(warpdata, zone, p, mode)
+        return T{}
     end,
     help_text = "| Mog Garden |\n- mg zone -- Enter Mog Garden from Eastern/Western Adoulin or Mog Dinghy in a Port zone or exit Mog Garden from Mog Dinghy.\nMog House\n- mg or mg anything - Warp out from Mog House. mg zone / mg garden warp to Mog Garden from Mog House.\n-----------------------------",
     sub_zone_targets =  S{},

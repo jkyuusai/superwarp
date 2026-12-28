@@ -24,9 +24,9 @@ return T{
             end
         return nil
     end,
-    missing = function(warpdata, zone, p)
-        local missing = T{}
-        return missing
+    query = function(warpdata, zone, p, mode)
+        local results = T{}
+        return results
     end,
     help_text = "| Dynamis |\n- ds zone -- Enter Shared Dynamis zones from Enigmatic Footprints #2.\n-----------------------------",
     sub_zone_targets =  S{},

@@ -62,8 +62,10 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]
         local unlock_bit_start = 32
 
         local zd = nil
@@ -71,17 +73,20 @@ return T{
         if zone == 289 then zd = warpdata['Escha Ru\'an'] end
         if zone == 291 then zd = warpdata['Reisenjima'] end
         if zd == nil then
-            return nil, 'You cannot check missing destinations from here.'
+            return nil, "You cannot check " ..(mode).. " destinations from here."
         end
 
         for d, dd in pairs(zd) do
             if not dd.shortcut and dd.offset then
-                if not has_bit(p["Menu Parameters"], unlock_bit_start + dd.offset) then
+                local is_unlocked = has_bit(unlocked_bits, unlock_bit_start + dd.offset)
+                if is_unlocked then
+                    unlocked:append(z..'-'..d)
+                else
                     missing:append(z..'-'..d)
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Escha |\n Command options [ew, ea]\n- ew portal number -- warp to a designated portal in your current escha zone.\n- ew enter -- enter the eschan zone corresponding to the entrance zone.\n- ew domain -- get Elvorseal if needed and warp to the domain invasion arena.\n- ew domain return -- return Elvorseal.\n- ew exit -- leave escha.\n-----------------------------",
     sub_zone_targets =  S{'1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14','15' },

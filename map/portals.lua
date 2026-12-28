@@ -46,24 +46,29 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]
         local unlock_bit_start = 32
 
         if zone ~= 50 then
-            return nil, 'You cannot check missing destinations from here.'
+            return nil, "You cannot check " ..(mode).. " destinations from here."
         end
 
         for z, zd in pairs(warpdata) do
             if not zd.shortcut then
                 if zd.index then
-                    if not has_bit(p["Menu Parameters"], unlock_bit_start + zd.index) then
+                    local is_unlocked = has_bit(unlocked_bits, unlock_bit_start + zd.index)
+                    if is_unlocked then
+                        unlocked:append(z)
+                    else
                         missing:append(z)
                     end
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Portals |\n Command options [po, ps]\n- po staging point -- warp to a designated staging point.\n- po return -- Return to Whitegate from the staging point.\n- po assault -- Head to your current assault tag location.\n-----------------------------",
     sub_zone_targets =  nil,

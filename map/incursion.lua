@@ -40,21 +40,24 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
-        local unlock_bits = p["Menu Parameters"]
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]
+            
         for z, zd in pairs(warpdata) do
             if not zd.shortcut then
                 if zd.offset then
-                    if has_bit(unlock_bits, zd.offset) then
-
+                    local is_unlocked = has_bit(unlocked_bits, zd.offset)
+                    if is_unlocked then
+                        unlocked:append(z)
                     else
                         missing:append(z)
                     end
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Incursion |\n Command options [in, inc]\n- in [boss name] -- warp to a designated boss chamber, i.e. //in ymmr\n-----------------------------",
     sub_zone_targets = S{},

@@ -27,9 +27,8 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
-        local missing = T{}
-        return missing
+    query = function(warpdata, zone, p, mode)
+        return T{}
     end,
     help_text = "| Spacial Displacements |\n- spd enter -- Enter Monarch Linn from #B01.\n-----------------------------",
     sub_zone_targets =  S{},

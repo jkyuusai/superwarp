@@ -25,9 +25,8 @@ return T{
         ]]
         return nil
     end,
-    missing = function(warpdata, zone, p)
-        local missing = T{}
-        return missing
+    query = function(warpdata, zone, p, mode)
+        return T{}
     end,
     help_text = "| Tomes |\n- to zone -- Warp to your home nation from a Field Manual or Home Point from a Grounds Tome.\n-----------------------------",
     sub_zone_targets =  S{},

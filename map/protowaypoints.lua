@@ -30,20 +30,25 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]
         local unlock_bit_start = 0
 
         for z, zd in pairs(warpdata) do
             if not zd.shortcut then
                 if zd.offset then
-                    if not has_bit(p["Menu Parameters"], unlock_bit_start + zd.offset) then
+                    local is_unlocked = has_bit(unlocked_bits, unlock_bit_start + zd.offset)
+                    if is_unlocked then
+                        unlocked:append(z)
+                    else
                         missing:append(z)
                     end
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Proto-Waypoints |\n Command options [pwp, pw]\n- pwp zone name -- warp to a designated geomagnetic fount.\n-----------------------------",
     build_warp_packets = function(current_activity, zone, p, settings)
