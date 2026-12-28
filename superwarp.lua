@@ -831,6 +831,23 @@ local function do_find_destinations(map_name, mode, args)
         poke_npc(npc.id, npc.index)
     end    
 end
+    
+local function display_query_results(results, mode, map)
+    local result_count = #results
+    local max_results = current_activity[mode .. '_max'] or 999999
+    
+    if result_count > 0 then
+        log("You "..(mode == 'missing' and "are missing" or "have unlocked").." these "..map.long_name.." destinations: ")
+        for i=1, math.min(result_count, max_results) do
+            log(results[i] or 'nil')
+        end
+        if result_count > max_results then
+            log("..and "..(result_count - max_results)..' more...')
+        end
+    else
+        log("You "..(mode == 'missing' and "are not missing" or "have no unlocked").." "..map.long_name.." destinations.")
+    end
+end
 
 local function handle_map_short_name(map, name)
     if not map or not map.short_name or not name then return false end
@@ -1608,29 +1625,21 @@ windower.register_event('incoming chunk',function(id,data,modified,injected,bloc
         local envelope = packets.parse('incoming', data)
         local campparam1 = data:unpack('I', 9)
         local campnpc = data:unpack('I', 5)
-        if current_activity.find_missing then
+
+        if current_activity.find_missing or current_activity.find_unlocked then
+            local mode = current_activity.find_missing and 'missing' or 'unlocked'
             local map = maps.campaign
-            if map.missing then
+                
+            if map.query then
                 if current_activity.type == 'campaign' then
                     local zone = windower.ffxi.get_info()['zone']
-                    local check_flag = true
-                    local missing, err = map.missing(map.warpdata, zone, envelope, check_flag)
+                    local results, err = map.query(map.warpdata, zone, envelope, mode, true)
                     if err then
                         log("Error: "..err)
-                    elseif missing ~= nil then
-                        if #missing > 0 then
-                            log("You are missing these "..map.long_name.." destinations: ")
-                            for i=1, math.min(#missing, current_activity.missing_max) do
-                                log(missing[i] or 'nil')
-                            end
-                            if #missing > current_activity.missing_max then
-                                log("..and "..(#missing-current_activity.missing_max)..' more...')
-                            end
-                        else
-                            log("You are not missing any destinations.")
-                        end
+                    elseif results ~= nil then
+                        display_query_results(results, mode, map)
                     else
-                        log("An unknown error occurred when finding missing destinations.")                        
+                        log("An unknown error occurred when finding "..(mode == 'missing' and "missing" or "unlocked").." destinations.")
                     end
                 end
                 return
@@ -1718,20 +1727,7 @@ windower.register_event('incoming chunk',function(id,data,modified,injected,bloc
                     if err then
                         log("Error: "..err)
                     elseif results ~= nil then
-                        local result_count = #results
-                        local max_results = current_activity[mode .. '_max'] or 999999
-                            
-                        if result_count > 0 then
-                            log("You "..(mode == 'missing' and "are missing" or "have unlocked").." these "..map.long_name.." destinations: ")
-                            for i=1, math.min(result_count, max_results) do
-                                log(results[i] or 'nil')
-                            end
-                            if result_count > max_results then
-                                log("..and "..(result_count - max_results)..' more...')
-                            end
-                        else
-                            log("You "..(mode == 'missing' and "are not missing" or "have no unlocked").." "..map.long_name.." destinations.")
-                        end
+                        display_query_results(results, mode, map)
                     elseif current_activity.type ~= 'campaign' then
                         log("An unknown error occurred when finding "..(mode == 'missing' and "missing" or "unlocked").." destinations.")
                     end

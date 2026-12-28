@@ -48,35 +48,40 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p, secondcall)
-        -- Little tricky since the unlocks are handled different from any other map. Two calls, one to trigger the 5C and another for the operation.
-        if not secondcall then
-            packet = packets.new('outgoing', 0x05B)
-            packet["Target"] = p['NPC']
-            packet["Option Index"] = 50
-            packet["_unknown1"] = 0
-            packet["Target Index"] = p['NPC Index']
-            packet["Automated Message"] = true
-            packet["_unknown2"] = 0
-            packet["Zone"] = zone
-            packet["Menu ID"] = p["Menu ID"]
-            packets.inject(packet)
+    query = function(warpdata, zone, p, mode, secondcall)
+        -- This function cannot return results on first call because the results aren't available 
+        -- until the server responds with 0x05C. The actual results will be computed when the 
+        -- packet handler receives the 0x05C response
+         if not secondcall then
+            local packet = packets.new('outgoing', 0x05B)
+                packet["Target"] = p['NPC']
+                packet["Option Index"] = 50
+                packet["_unknown1"] = 0
+                packet["Target Index"] = p['NPC Index']
+                packet["Automated Message"] = true
+                packet["_unknown2"] = 0
+                packet["Zone"] = zone
+                packet["Menu ID"] = p["Menu ID"]
+                packets.inject(packet)
+            return nil
         elseif secondcall then
             local missing = T{}
+            local unlocked = T{}
             local unlock_bits = p["Menu Parameters"]:unpack('I', 1)
 
             for z, zd in pairs(warpdata) do
                 if not zd.shortcut then
                     if zd.permission then
-                        if bit.band(unlock_bits, zd.permission) ~= 0 then
-
+                        local is_unlocked = bit.band(unlock_bits, zd.permission) ~= 0
+                        if is_unlocked then
+                            unlocked:append(z)
                         else
                             missing:append(z)
                         end
                     end
                 end
             end
-            return missing
+            return mode == 'missing' and missing or unlocked
         end
     end,
     help_text = "| Campaign |\n Command options [ca, cn]\n- ca zone name -- warp to a designated [S] zone via a Campaign Arbiter in a [S] city.\n- ca return -- return to your [S] home nation. via any [S] 2 initial field NPC i.e. Amaliya, C.A.\n- ca port -- teleport to the other side of [S] Cavernous Maws.\n-----------------------------",
