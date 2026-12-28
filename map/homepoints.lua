@@ -43,28 +43,37 @@ return T{ -- option: 2
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
+        local unlocked = T{}
+        local unlocked_bits = p["Menu Parameters"]
         local unlock_bit_start = 32
-
+    
         for z, zd in pairs(warpdata) do
             if not zd.shortcut then
                 if not zd.index then
                     for d, dd in pairs(zd) do
                         if not dd.shortcut then
-                            if not has_bit(p["Menu Parameters"], unlock_bit_start + dd.index) then
+                            local is_unlocked = has_bit(unlocked_bits, unlock_bit_start + dd.index)
+                            if is_unlocked then
+                                unlocked:append(z..'-'..d)
+                            else
                                 missing:append(z..'-'..d)
-                            end                            
+                            end
                         end
                     end
                 else
-                    if not has_bit(p["Menu Parameters"], unlock_bit_start + zd.index) then
+                    local is_unlocked = has_bit(unlocked_bits, unlock_bit_start + zd.index)
+                    if is_unlocked then
+                        unlocked:append(z)
+                    else
                         missing:append(z)
                     end
                 end
             end
         end
-        return missing
+            
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Homepoints |\n Command options [hp, ho]\n- hp zone name [homepoint_number] -- warp to a designated homepoint.\n- hp set -- set the closest homepoint as your return homepoint\n-----------------------------",
     sub_zone_targets = S{'entrance', 'mog house', 'auction house', '1', '2', '3', '4', '5', '6', '7', '8', '9', },

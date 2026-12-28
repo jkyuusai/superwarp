@@ -9,7 +9,8 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | Command | Action |
 | --- | --- |
 | //sw debug  | Toggles debug mode which displays debug messages in the log. If debug mode was off, will display the debug logs of the last warp command as well.   |
-| //sw missing | Displays the destinations the user is missing from the warp system nearest you where applicable. |
+| //sw missing | Displays the destinations the user is missing from the warp system nearest you where applicable. 
+|(New!) //sw unlocked | Displays the destinations the user has unlocked in the warp system nearest you where applicable.|
 |(New!) //sw default / hpdefault | Toggles default homepoint destinations between Legacy and New. |
 |(New!) //sw display | Toggles sendall confirmation display. |
 |(New!) //sw chest (tower) / chest |  -- Manually updates chest tracking with the tower you input after the chest command. i.e. //sw chest nw or sw/ne/se/n/w/e/c; If no argument is provided after 'chest' it will display the next chest open location while in limbus. |

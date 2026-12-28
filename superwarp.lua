@@ -787,7 +787,7 @@ local function do_sub_cmd(map_name, sub_cmd, args)
     end
 end
 
-local function do_find_missing_destinations(map_name, args)
+local function do_find_destinations(map_name, mode, args)
     local map = maps[map_name]
     local npc, dist = find_npc(map.zone_npc_list('warp'))
 
@@ -795,7 +795,7 @@ local function do_find_missing_destinations(map_name, args)
         if state.loop_count > 0 then
             log('No '..map.npc_plural..' found! Retrying...')
             state.loop_count = state.loop_count - 1
-            do_find_missing_destinations:schedule(settings.retry_delay, map_name, args)
+            do_find_destinations:schedule(settings.retry_delay, map_name, mode, args)
         else
             log('No '..map.npc_plural..' found!')
             timing.warp_cmd_time = nil
@@ -804,7 +804,7 @@ local function do_find_missing_destinations(map_name, args)
         if state.loop_count > 0 then
             log(npc.name..' found, but too far! Retrying...')
             state.loop_count = state.loop_count - 1
-            do_find_missing_destinations:schedule(settings.retry_delay, map_name, args)
+            do_find_destinations:schedule(settings.retry_delay, map_name, mode, args)
         else
             log(npc.name..' found, but too far!')
             timing.warp_cmd_time = nil
@@ -814,7 +814,14 @@ local function do_find_missing_destinations(map_name, args)
         if #args > 0 then
             max_results = tonumber(args[1]) or 999999 
         end
-        current_activity = {type=map_name, find_missing=true, missing_max=max_results, args=args, npc=npc, warp_ident = warp_ident}
+        current_activity = {
+            type = map_name,
+            [mode] = true,
+            [mode .. '_max'] = max_results,
+            args = args,
+            npc = npc,
+            warp_ident = warp_ident
+        }
         timing.warp_init_time = os.clock()
         if timing.warp_cmd_time then
             debug("Warp initialization time: "..string.format("%.3f", timing.warp_init_time - timing.warp_cmd_time).." seconds")
@@ -937,7 +944,17 @@ local function handle_warp(warp, args, fast_retry, retries_remaining, current_su
         args:remove(1)         
         for key,map in pairs(maps) do
             if handle_map_short_name(map, warp) then
-                do_find_missing_destinations(key, args)
+                do_find_destinations(key, 'find_missing', args)
+                return
+            end
+        end
+        return
+    end
+    if args[1] and args[1]:lower() == 'unlocked' then
+        args:remove(1)
+        for key,map in pairs(maps) do
+            if handle_map_short_name(map, warp) then
+                do_find_destinations(key, 'find_unlocked', args)
                 return
             end
         end
@@ -1374,7 +1391,7 @@ windower.register_event('addon command', function(...)
             local map = maps[key]
             windower.add_to_chat(207,map.help_text)
         end
-        windower.add_to_chat(207,'| superwarp |\nsw cancel -- Cancels pending warp command.\nsw reset -- Attempts to clear menu lock.\nsw sync -- Instantly synchronizes all characters Limbus chest tracking order with the character the command is executed from.\nsw chest (tower) / chest -- Manually updates chest tracking with the tower you input after the chest command. i.e. //sw chest se; If no argument is provided will display the next chest open location within limbus. i.e. //sw chest\nsw hpdefaults -- Toggles homepoint default destinations between Legacy and New.\nsw order Toggles between ABC and CBA order for Sortie Smart Command.\nsw display -- Toggles all / party warp display.\nsw missing -- Display destinations you are missing from the nearest warp system if applicable.\n-----------------------------')
+        windower.add_to_chat(207,'| superwarp |\nsw cancel -- Cancels pending warp command.\nsw reset -- Attempts to clear menu lock.\nsw sync -- Instantly synchronizes all characters Limbus chest tracking order with the character the command is executed from.\nsw chest (tower) / chest -- Manually updates chest tracking with the tower you input after the chest command. i.e. //sw chest se; If no argument is provided will display the next chest open location within limbus. i.e. //sw chest\nsw hpdefaults -- Toggles homepoint default destinations between Legacy and New.\nsw order Toggles between ABC and CBA order for Sortie Smart Command.\nsw display -- Toggles all / party warp display.\nsw missing -- Display destinations you are missing from the nearest warp system if applicable.\nsw unlocked -- Display destinations you have unlocked in the nearest warp system if applicable.\n-----------------------------')
         windower.add_to_chat(207,'Use [all/a/@all/party/p] after the command prefix and before the destination to warp all characters or all party/alliance members. (//li p next)\nYou may still use [warp] if you learned to include it or still have macros written this way. (sw hp warp eastern adoulin 1) (Legacy support)\n\n[New!] You may now use "//sw" or "/console sw" for all maps with no extra command prefix. i.e. //sw port , or //sw rab to go to Rabao #2')
         windower.add_to_chat(207,'[New!] superwarp (smartcommand) - You may now use just //sw with no command for all warps that do not require a destination to be specified. i.e. enter and exit commands for abyssea, escha zones and apollyon, domain invasion enter, next command in limbus, port in odyssey and sortie, runic portal assault and return, campaign npcs return and Cavernous Maw port, all 4 Walk Of Echoes commands. It can also be used to go to the default destination in cases that call for specification. "//sw p" to use the smart command with all party members, or "a" for all. Use with confidence. Layers of failsafes are in place.')
         windower.add_to_chat(207,'If you become menu locked use //sw reset to clear.')
@@ -1693,26 +1710,30 @@ windower.register_event('incoming chunk',function(id,data,modified,injected,bloc
                 return true
             end
 
-            if current_activity.find_missing then
-                debug("Finding missing destinations")
-                if map.missing then
-                    local missing, err = map.missing(map.warpdata, zone, p)
+            if current_activity.find_missing or current_activity.find_unlocked then
+                debug("Finding "..(current_activity.find_missing and "missing" or "unlocked").." destinations")
+                local mode = current_activity.find_missing and 'missing' or 'unlocked'
+                if map.query then
+                    local results, err = map.query(map.warpdata, zone, p, mode)
                     if err then
                         log("Error: "..err)
-                    elseif missing ~= nil then
-                        if #missing > 0 then
-                            log("You are missing these "..map.long_name.." destinations: ")
-                            for i=1, math.min(#missing, current_activity.missing_max) do
-                                log(missing[i] or 'nil')
+                    elseif results ~= nil then
+                        local result_count = #results
+                        local max_results = current_activity[mode .. '_max'] or 999999
+                            
+                        if result_count > 0 then
+                            log("You "..(mode == 'missing' and "are missing" or "have unlocked").." these "..map.long_name.." destinations: ")
+                            for i=1, math.min(result_count, max_results) do
+                                log(results[i] or 'nil')
                             end
-                            if #missing > current_activity.missing_max then
-                                log("..and "..(#missing-current_activity.missing_max)..' more...')
+                            if result_count > max_results then
+                                log("..and "..(result_count - max_results)..' more...')
                             end
                         else
-                            log("You are not missing any destinations.")
+                            log("You "..(mode == 'missing' and "are not missing" or "have no unlocked").." "..map.long_name.." destinations.")
                         end
                     elseif current_activity.type ~= 'campaign' then
-                        log("An unknown error occurred when finding missing destinations.")                        
+                        log("An unknown error occurred when finding "..(mode == 'missing' and "missing" or "unlocked").." destinations.")
                     end
                 end
                 if current_activity.type ~= 'campaign' then
