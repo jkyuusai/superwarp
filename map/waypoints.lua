@@ -46,8 +46,9 @@ return T{
         end
         return nil
     end,
-    missing = function(warpdata, zone, p)
+    query = function(warpdata, zone, p, mode)
         local missing = T{}
+        local unlocked = T{}
         local unlock_bit_start = 32
 
         for z, zd in pairs(warpdata) do
@@ -65,7 +66,6 @@ return T{
                     end
                 else
                     if zd.offset ~= nil and not has_bit(p["Menu Parameters"], unlock_bit_start + zd.offset) then
-
                         missing:append(z)
                     elseif zd.invoffset ~= nil and has_bit(p["Menu Parameters"], unlock_bit_start + zd.invoffset) then
                         missing:append(z)
@@ -73,7 +73,7 @@ return T{
                 end
             end
         end
-        return missing
+        return mode == 'missing' and missing or unlocked
     end,
     help_text = "| Waypoints |\n Command options [wp, wa]\n- wp zone name [waypoint_number] -- warp to a designated waypoint.\n-----------------------------",
     sub_zone_targets =  S{'frontier station','front','frontier','station', 'platea', 'triumphus', 'couriers', 'pioneers', 'mummers', 'inventors', 'auction house', 'mog house', 'bridge', 'airship', 'docks', 'waterfront', 'peacekeepers', 'scouts', 'statue', 'goddess', 'wharf', 'yahse', 'sverdhried', 'hillock', 'coronal', 'esplanade', 'castle', 'gates', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'enigmatic device'},
