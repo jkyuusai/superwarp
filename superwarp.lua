@@ -62,6 +62,7 @@ packets = require('packets')
 require('coroutine')
 config = require('config')
 resources = require('resources')
+local files = require('files')
 
 require('sendall')
 require('fuzzyfind')
@@ -820,7 +821,8 @@ local function do_find_destinations(map_name, mode, args)
             [mode .. '_max'] = max_results,
             args = args,
             npc = npc,
-            warp_ident = warp_ident
+            warp_ident = warp_ident,
+            export_only = export_only 
         }
         timing.warp_init_time = os.clock()
         if timing.warp_cmd_time then
@@ -831,11 +833,46 @@ local function do_find_destinations(map_name, mode, args)
         poke_npc(npc.id, npc.index)
     end    
 end
-    
+
+local function get_server_name()
+    local info = windower.ffxi.get_info()
+    local server_id = info.server
+    local server_name = 'default_server_name'
+
+    if server_id and resources.servers[server_id] then
+        server_name = resources.servers[server_id].en
+    end
+    return server_name
+end
+
+local export_seq = 0
+local function export_unlocked_destinations(unlocked_list, map)
+    export_seq = export_seq + 1
+    local player = windower.ffxi.get_player();
+    local server_name = get_server_name()
+    local warp_system_name = type(map.short_name) == 'table' and map.short_name[1] or map.short_name
+    local out = files.new('data/' ..server_name .. '/' .. player.name .. '/unlocked_destinations.lua')
+
+    local lines = {
+        'return {',
+        string.format('    seq = %d,', export_seq),
+        string.format('    updated_at = %d,', os.time()),
+        string.format('    system = %q,', warp_system_name or ''),
+        '    destinations = {',
+    }
+    for _, dest in ipairs(unlocked_list) do
+        table.insert(lines, string.format('        %q,', dest))
+    end
+    table.insert(lines, '    },')
+    table.insert(lines, '}')
+
+    out:write(table.concat(lines, '\n'))
+end
+
 local function display_query_results(results, mode, map)
     local result_count = #results
     local max_results = current_activity[mode .. '_max'] or 999999
-    
+
     if result_count > 0 then
         log("You "..(mode == 'missing' and "are missing" or "have unlocked").." these "..map.long_name.." destinations: ")
         for i=1, math.min(result_count, max_results) do
@@ -846,6 +883,16 @@ local function display_query_results(results, mode, map)
         end
     else
         log("You "..(mode == 'missing' and "are not missing" or "have no unlocked").." "..map.long_name.." destinations.")
+    end
+end
+
+local function handle_query_results(results, mode, map)
+    if mode == "missing" or mode == "unlocked" then
+        display_query_results(results, mode, map)
+    end
+
+    if mode == "export-unlocked" then
+        export_unlocked_destinations(results, map)
     end
 end
 
@@ -977,6 +1024,16 @@ local function handle_warp(warp, args, fast_retry, retries_remaining, current_su
         end
         return
     end
+    if args[1] and args[1]:lower() == 'export-unlocked' then
+            args:remove(1)
+            for key,map in pairs(maps) do
+                if handle_map_short_name(map, warp) then
+                    do_find_destinations(key, 'export_unlocked', args)
+                    return
+                end
+            end
+            return
+        end
     state.current_warp = warp
     state.current_args = args:copy()
     
@@ -1408,7 +1465,7 @@ windower.register_event('addon command', function(...)
             local map = maps[key]
             windower.add_to_chat(207,map.help_text)
         end
-        windower.add_to_chat(207,'| superwarp |\nsw cancel -- Cancels pending warp command.\nsw reset -- Attempts to clear menu lock.\nsw sync -- Instantly synchronizes all characters Limbus chest tracking order with the character the command is executed from.\nsw chest (tower) / chest -- Manually updates chest tracking with the tower you input after the chest command. i.e. //sw chest se; If no argument is provided will display the next chest open location within limbus. i.e. //sw chest\nsw hpdefaults -- Toggles homepoint default destinations between Legacy and New.\nsw order Toggles between ABC and CBA order for Sortie Smart Command.\nsw display -- Toggles all / party warp display.\nsw missing -- Display destinations you are missing from the nearest warp system if applicable.\nsw unlocked -- Display destinations you have unlocked in the nearest warp system if applicable.\n-----------------------------')
+        windower.add_to_chat(207,'| superwarp |\nsw cancel -- Cancels pending warp command.\nsw reset -- Attempts to clear menu lock.\nsw sync -- Instantly synchronizes all characters Limbus chest tracking order with the character the command is executed from.\nsw chest (tower) / chest -- Manually updates chest tracking with the tower you input after the chest command. i.e. //sw chest se; If no argument is provided will display the next chest open location within limbus. i.e. //sw chest\nsw hpdefaults -- Toggles homepoint default destinations between Legacy and New.\nsw order Toggles between ABC and CBA order for Sortie Smart Command.\nsw display -- Toggles all / party warp display.\nsw missing -- Display destinations you are missing from the nearest warp system if applicable.\nsw unlocked -- Display destinations you have unlocked in the nearest warp system if applicable.\nsw export-unlocked -- Export destinations you have unlocked in the nearest warp system if applicable.\n-----------------------------')
         windower.add_to_chat(207,'Use [all/a/@all/party/p] after the command prefix and before the destination to warp all characters or all party/alliance members. (//li p next)\nYou may still use [warp] if you learned to include it or still have macros written this way. (sw hp warp eastern adoulin 1) (Legacy support)\n\n[New!] You may now use "//sw" or "/console sw" for all maps with no extra command prefix. i.e. //sw port , or //sw rab to go to Rabao #2')
         windower.add_to_chat(207,'[New!] superwarp (smartcommand) - You may now use just //sw with no command for all warps that do not require a destination to be specified. i.e. enter and exit commands for abyssea, escha zones and apollyon, domain invasion enter, next command in limbus, port in odyssey and sortie, runic portal assault and return, campaign npcs return and Cavernous Maw port, all 4 Walk Of Echoes commands. It can also be used to go to the default destination in cases that call for specification. "//sw p" to use the smart command with all party members, or "a" for all. Use with confidence. Layers of failsafes are in place.')
         windower.add_to_chat(207,'If you become menu locked use //sw reset to clear.')
@@ -1626,8 +1683,8 @@ windower.register_event('incoming chunk',function(id,data,modified,injected,bloc
         local campparam1 = data:unpack('I', 9)
         local campnpc = data:unpack('I', 5)
 
-        if current_activity.find_missing or current_activity.find_unlocked then
-            local mode = current_activity.find_missing and 'missing' or 'unlocked'
+        if current_activity.find_missing or current_activity.find_unlocked or current_activity.export_unlocked then
+            local mode = (current_activity.find_missing and 'missing') or (current_activity.find_unlocked and 'unlocked') or (current_activity.export_unlocked and 'export-unlocked')
             local map = maps.campaign
                 
             if map.query then
@@ -1637,7 +1694,7 @@ windower.register_event('incoming chunk',function(id,data,modified,injected,bloc
                     if err then
                         log("Error: "..err)
                     elseif results ~= nil then
-                        display_query_results(results, mode, map)
+                        handle_query_results(results, mode, map)
                     else
                         log("An unknown error occurred when finding "..(mode == 'missing' and "missing" or "unlocked").." destinations.")
                     end
@@ -1719,15 +1776,15 @@ windower.register_event('incoming chunk',function(id,data,modified,injected,bloc
                 return true
             end
 
-            if current_activity.find_missing or current_activity.find_unlocked then
+            if current_activity.find_missing or current_activity.find_unlocked or current_activity.export_unlocked then
                 debug("Finding "..(current_activity.find_missing and "missing" or "unlocked").." destinations")
-                local mode = current_activity.find_missing and 'missing' or 'unlocked'
+                local mode = (current_activity.find_missing and 'missing') or (current_activity.find_unlocked and 'unlocked') or (current_activity.export_unlocked and 'export-unlocked')
                 if map.query then
                     local results, err = map.query(map.warpdata, zone, p, mode)
                     if err then
                         log("Error: "..err)
                     elseif results ~= nil then
-                        display_query_results(results, mode, map)
+                        handle_query_results(results, mode, map)
                     elseif current_activity.type ~= 'campaign' then
                         log("An unknown error occurred when finding "..(mode == 'missing' and "missing" or "unlocked").." destinations.")
                     end

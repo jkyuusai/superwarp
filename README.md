@@ -32,6 +32,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | //[sw] hp [warp] [all/party] zone_name [homepoint_number]  | Warp to a specified homepoint. "sw" and "warp" are optional, and do nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck). This, otherwise, works just like the homepoint addon, with additional shortcuts such as "entrance" (or simpler "e"), "auction" (or simpler "ah") or "mog" (or simpler "mh"). If the homepoint_number is omitted, the first homepoint will be chosen (from the mapping). |
 | //[sw] hp [all/party] set  | Set the nearest homepoint as your home point. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck). |
 | //[sw] hp [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. |
+| //[sw] hp [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. |
 |alt cmd: ho |
 
 #### Waypoint Commands
@@ -49,6 +50,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | --- | --- |
 | //[sw] sg [warp] [all/party] zone_name  | Warp to a specified waypoint. "sw" and "warp" are optional, and do nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] sg [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. |
+| //[sw] sg [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. |
 |alt cmd: sur |
 
 #### Escha Commands
@@ -60,6 +62,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | //[sw] ew [all/party] domain return  | Returns the Elvorseal status effect if your character has it.  |
 | //[sw] ew [all/party] exit  | Leaves the Escha/Reis zones from the undulating confluenc or dimensional portal in within the zone. "sw" is optional, and do nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] ew [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. Note: this can only be done inside a zone, and only for the zone you are currently in. |
+| //[sw] ew [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. Note: this can only be done inside a zone, and only for the zone you are currently in. |
 |alt cmds: es / ea |
 
 #### Unity Commands
@@ -67,6 +70,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | --- | --- |
 | //[sw] un [warp] [all/party] zone_name  | Warp to a specified zone or the correct zone for a specified Unity NM. If an NM is specified, superwarp will display the coordinates for the spawn NPCs. "sw" and "warp" are optional, and do nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] un [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. |
+| //[sw] un [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. |
 |alt cmd: uy |
 
 #### Abyssea Commands
@@ -76,6 +80,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | //[sw] ab [all/party] enter  | Enter the abyssea zone when next to a cavernous maw. "sw" is optional, and does nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] ab [all/party] exit  | Leave the abyssea zone when next to a cavernous maw. "sw" is optional, and does nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] ab [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. Note: this can only be done inside a zone, and only for the zone you are currently in. |
+| //[sw] ab [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. Note: this can only be done inside a zone, and only for the zone you are currently in. |
 |alt cmd: aa |
 
 #### Runic Portal Commands
@@ -85,6 +90,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | //[sw] po [all/party] assault  | Be taken to your current assault mission staging point. "sw" is optional, and does nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] po [all/party] return  | Leave the assault staging area and return to Whitegate. "sw" is optional, and does nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] po [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. |
+| //[sw] po [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. |
 |alt cmd: ps |
 
 #### Voidwatch Commands
@@ -92,6 +98,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | --- | --- |
 | //[sw] vw [warp] [all/party] zone_name  | Warp to a specified zone through the Voidwatcher NPC. Note that you cannot warp to the past from the present (or vice versa). "sw" and "warp" are optional, and do nothing different. It's for those that require it because they've been trained to already. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).  |
 | //[sw] vw [all/party] missing [max]  | List out which destinations are still locked. The optional max parameter is a maximum number of lines to display. Default: all. |
+| //[sw] vw [all/party] unlocked [max]  | List out which destinations are unlocked. The optional max parameter is a maximum number of lines to display. Default: all. |
 |alt cmds: vo |
 
 #### Sortie
@@ -135,6 +142,7 @@ The //sw command prefix can now be used for all maps. It may still be used in th
 | --- | --- |
 |//[sw] in [warp] [all/party] [part of boss name] | warp to a designated boss chamber inside Incursion. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).
 |//[sw] in missing| Check which destinations you lack, incase you wanted to do it; I wrote it so i'm putting it in here. "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).
+|//[sw] in unlocked| Check which destinations you have unlocked; "all" and "party" will send an ipc message to all local instances (or specific local party members) with a delay (otherwise it will get stuck).
 |alt cmd: inc |
 
 #### Walk Of Echoes
